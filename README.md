@@ -17,7 +17,7 @@ The reference implementation is the **Valeton GP-150, firmware V1.1.1**, verifie
 | [LESSONS.md](LESSONS.md) | lessons learned while reverse engineering firmwares; read it before starting, add yours |
 | `pack.py` | C + manifest → VFX file (Python standard library and Zig only) |
 | `target-gp150.json` | the target description: compiler flags, memory windows, file wrapper, slots |
-| `upload.py`, `midi.py` | list the slots and send an effect to one of them (GP-150 USB-MIDI protocol) |
+| `upload.py`, `protocol.py` | list the slots and send an effect to one of them (GP-150 USB-MIDI protocol) |
 | `namb-header.bin` | header of the file accepted by the GP-150 upload |
 | `sdk/` | effect SDK: the ABI header and a minimal runtime |
 | `example/` | `half` (stateless) and `echo` (with a buffer) |

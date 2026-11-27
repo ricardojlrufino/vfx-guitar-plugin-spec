@@ -5,7 +5,7 @@ Thank you for helping. The project is in alpha: open an issue before a large cha
 ## What helps
 
 - **Lessons learned**: an entry in [LESSONS.md](LESSONS.md), even without code. Failures save others from bricking a device.
-- **New targets**: a pedal or firmware version, as a `target-<model>.json` plus whatever the SDK, `pack.py` or `midi.py` need.
+- **New targets**: a pedal or firmware version, as a `target-<model>.json` plus whatever the SDK, `pack.py` or `protocol.py` need.
 - **Effects**: small, readable examples under `example/`.
 - **Specification and tools**: corrections, clarifications, bug fixes.
 

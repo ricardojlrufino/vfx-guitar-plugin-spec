@@ -27,7 +27,7 @@ Clone `https://github.com/ricardojlrufino/vfx-guitar-plugin-spec`. All paths bel
 | `LESSONS.md` | lessons learned in reverse engineering; you add yours (section 12) |
 | `pack.py` | C + manifest → VFX file. Only the Python standard library and Zig |
 | `target-gp150.json` | the target description: compiler flags, memory windows, file, slots |
-| `upload.py`, `midi.py` | reading the slots and uploading to a slot (GP-150 USB-MIDI protocol) |
+| `upload.py`, `protocol.py` | reading the slots and uploading to a slot (GP-150 USB-MIDI protocol) |
 | `namb-header.bin` | header of the file that the GP-150 upload accepts |
 | `sdk/` | effect SDK: the ABI header and the minimal runtime |
 | `example/` | `half` (stateless) and `echo` (with a buffer) |
@@ -224,7 +224,7 @@ Logical message (`01`, CRC-8, u16 length of what follows), sent after the warm-u
 | `+0x04` | 16 bytes: name, up to the first zero or all 16; ignore what comes after the zero |
 
 The query gives the name, not the content: it does not tell a capture from a VFX (the `@` in the name is only a convention). For the effects already
-loaded, use the query in section 10. `midi.py` builds and reads these messages (`list_message`, `parse_slots`).
+loaded, use the query in section 10. `protocol.py` builds and reads these messages (`list_message`, `parse_slots`).
 
 ```sh
 python upload.py --list                              # the NAM and SnapTone slots that take VFX
@@ -232,7 +232,7 @@ python upload.py --list                              # the NAM and SnapTone slot
 
 ### Writing a slot
 
-`upload.py` implements the GP-150 protocol (documented in `midi.py`): SysEx in 119-byte packets with nibble data, a logical message with CRC-8,
+`upload.py` implements the GP-150 protocol (documented in `protocol.py`): SysEx in 119-byte packets with nibble data, a logical message with CRC-8,
 confirmation by ACK. The slot table comes from the target.
 
 | Slot (GP-150) | Command | What is sent | Maximum record |
@@ -241,7 +241,7 @@ confirmation by ACK. The slot table comes from the target.
 | SnapTone 51 to 100 | `0x1050` | the file cut right after the container (4096-byte block) | 3568 bytes |
 
 **Slot name** (16-byte field: up to 15 ASCII characters and a zero; spaces allowed): in a slot with a VFX it is `@` followed by 1 to 14 characters.
-The `@` is added by the sender (`upload.py`, `midi.slot_name`), whether or not the given name has it. Do not confuse it with the effect name, which
+The `@` is added by the sender (`upload.py`, `protocol.slot_name`), whether or not the given name has it. Do not confuse it with the effect name, which
 is in the record and appears in the block's list (up to 15 characters, including the `@`). On the GP-150, 15 characters were checked in a NAM slot
 and in a SnapTone slot.
 
@@ -250,7 +250,7 @@ python upload.py echo.vfx --snap 60 --name "Lab Echo"     # stores "@Lab Echo"; 
 ```
 
 Restart the device: the lists are built at boot. Close editors that hold the MIDI port. Do not select in the capture block a slot that holds a VFX
-(the engine would read it as a model; untested). On another firmware, keep the script options and change the protocol in `midi.py`.
+(the engine would read it as a model; untested). On another firmware, keep the script options and change the protocol in `protocol.py`.
 
 ## 10. Protocol query (for editors)
 

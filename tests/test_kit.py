@@ -10,7 +10,7 @@ import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
-import midi  # noqa: E402
+import protocol  # noqa: E402
 
 HAS_ZIG = os.path.exists(os.environ.get('ZIG') or shutil.which('zig') or '')
 
@@ -21,16 +21,16 @@ def run(*a):
 
 class Messages(unittest.TestCase):
     def test_names_query_and_reply(self):
-        self.assertEqual(midi.list_message(0x1092)[4:].hex(), '0301921092100200')
+        self.assertEqual(protocol.list_message(0x1092)[4:].hex(), '0301921092100200')
         rec = (struct.pack('<HH16s', 0, 0, b'None') + struct.pack('<HH16s', 1, 1, b'Empty\0xx')
                + struct.pack('<HH16s', 2, 0, b'ABCDEFGHIJKLMNOP'))
-        self.assertEqual(midi.parse_slots(bytes(12) + rec), [(0, False, 'None'), (1, True, 'Empty'), (2, False, 'ABCDEFGHIJKLMNOP')])
+        self.assertEqual(protocol.parse_slots(bytes(12) + rec), [(0, False, 'None'), (1, True, 'Empty'), (2, False, 'ABCDEFGHIJKLMNOP')])
 
     def test_slot_name(self):
-        self.assertEqual(midi.slot_name('Half'), '@Half')
-        self.assertEqual(midi.slot_name('@Half'), '@Half')
+        self.assertEqual(protocol.slot_name('Half'), '@Half')
+        self.assertEqual(protocol.slot_name('@Half'), '@Half')
         with self.assertRaises(ValueError):
-            midi.slot_name('a' * 15)
+            protocol.slot_name('a' * 15)
 
 
 @unittest.skipUnless(HAS_ZIG, 'Zig not available')

@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Send a VFX file to a slot of the pedal over USB-MIDI (GP-150 protocol, midi.py).
+"""Send a VFX file to a slot of the pedal over USB-MIDI (GP-150 protocol, protocol.py).
 
     python upload.py half.vfx --snap 60 --name Half [--dry-run]    # stored as "@Half"
     python upload.py half.vfx --nam 12 --name Half
     python upload.py --list                              # what the slots hold (read only)
 
 Needs `pip install mido python-rtmidi` (not for --dry-run). The slot is OVERWRITTEN. The pedal reads the slots at boot: restart it after.
-Another firmware changes the slot table in the target file and, if its upload protocol differs, midi.py.
+Another firmware changes the slot table in the target file and, if its upload protocol differs, protocol.py.
 """
 import argparse
 import json
@@ -15,7 +15,7 @@ import os
 import struct
 import sys
 
-import midi
+import protocol
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -33,7 +33,7 @@ def payload(data, kind):
 
 
 def list_slots(target):
-    pedal = midi.Pedal(target['midi_port'])
+    pedal = protocol.Pedal(target['midi_port'])
     for name, kind in target['slots'].items():
         for slot, empty, text in pedal.slots(int(kind['list_command'], 0)):
             if kind['first'] <= slot <= kind['last']:
@@ -68,12 +68,12 @@ def main():
             raise ValueError('%s slot %d: the writable ones are %d..%d' % (kind_name, slot, kind['first'], kind['last']))
         with open(a.file, 'rb') as f:
             blob = payload(f.read(), kind)
-        name = midi.slot_name(a.name)
-        msg = midi.upload_message(int(kind['command'], 0), slot, name, blob)
+        name = protocol.slot_name(a.name)
+        msg = protocol.upload_message(int(kind['command'], 0), slot, name, blob)
         print('%s slot %d, name %r: message of %d bytes' % (kind_name, slot, name, len(msg)))
         if a.dry_run:
             return 0
-        done = midi.Pedal(target['midi_port']).transact(msg, want_reply={midi.P_DONE}, ack_timeout=5.0, reply_timeout=10.0)
+        done = protocol.Pedal(target['midi_port']).transact(msg, want_reply={protocol.P_DONE}, ack_timeout=5.0, reply_timeout=10.0)
     except (ValueError, RuntimeError, OSError) as ex:
         sys.exit('error: %s' % ex)
     print('done; restart the pedal' if done else "the pedal sent NO 'upload done' reply")
