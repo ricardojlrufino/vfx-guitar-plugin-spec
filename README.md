@@ -49,6 +49,19 @@ Read https://github.com/ricardojlrufino/vfx-guitar-plugin-spec (start with AGENT
 Ask for my authorization before writing anything to the device.
 ```
 
+## Integration examples and cases
+
+| Case | What it shows | Status |
+|---|---|---|
+| Valeton GP-150, firmware V1.1.1: firmware support | a boot hook adds the effects stored in capture slots to the pedal's own effect lists ([AGENT.md](AGENT.md), sections 4 and 5) | verified on the device |
+| GP-150: command-line workflow | `pack.py` builds an effect and `upload.py` lists the slots and sends it | builds are tested here; the upload protocol is verified on the device |
+| GP-150: editor integration | the protocol query that lets an editor read effect names, cost and knobs ([AGENT.md](AGENT.md), section 10) | reference implementation |
+| ToneFX web studio | writes effects and, from the browser (Web MIDI), sends them to the pedal's slots, only to a firmware with VFX support | separate project, not part of this repository |
+| Valeton GP-5 | analysis of a different architecture (two processors, 44.1 kHz), see [LESSONS.md](LESSONS.md) | study only, not supported |
+| Valeton GP-180 | same product family; the firmware hook is not mapped for it | not supported yet |
+
+Did you integrate VFX in another pedal, editor or tool? Add your case to this table through a pull request, saying how it was verified.
+
 ## Safety
 
 Installing VFX support means flashing unofficial firmware: it can brick the device and may void the warranty. A VFX effect is native code running
