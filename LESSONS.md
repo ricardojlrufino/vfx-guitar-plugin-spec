@@ -1,0 +1,131 @@
+# VFX: lessons learned in firmware reverse engineering
+
+What went wrong, or nearly did, while analyzing and modifying firmwares for VFX. Read it **before** starting a new firmware and add what you learn
+(rules and entry template in [AGENT.md](AGENT.md), section 12).
+
+Addresses and numbers belong to the firmware named in **Source**: they are examples and are not valid elsewhere. **Evidence** says where the lesson
+was observed: `device`, `emulator` or `analysis` (reading the binary or captures).
+
+## Method
+
+### An emulator stub must honor the same contract as the real function
+- **Source:** GP-150 V1.1.1. **Evidence:** device.
+- **Symptom:** the code passed in the emulator and failed on the device; it cost three diagnostic flashes.
+- **Cause:** the app function returned the data pointer; the stub returned the address of a cell holding the pointer.
+- **Rule:** before writing a stub, check in the original caller what the function receives and returns, including the level of indirection.
+
+### Check the ABI at the caller before emulating
+- **Source:** GP-5. **Evidence:** emulator and analysis.
+- **Symptom:** the processing function of some blocks seemed to do nothing.
+- **Cause:** the work went through an accelerator, with a handshake the emulator did not know about.
+- **Rule:** read the whole caller. Output equal to input may be an unmodeled peripheral, not an empty function.
+
+### The emulator does not prove the device
+- **Source:** GP-150 V1.1.1. **Evidence:** device.
+- **Symptom:** boot freeze (black screen, backlight only) with an image that passed the tests.
+- **Cause:** `Init` copied and executed code at boot, with a storage pointer valid only during `Init`. Execution from code memory, cache and pointer
+  lifetime were not modeled.
+- **Rule:** everything the firmware initializes runs at boot if it is in the active preset. In `Init`, only copy and prepare; execute later. Have
+  recovery tested before the first flash.
+
+### A short test, or one that changes two things, lies
+- **Source:** GP-150 V1.1.1. **Evidence:** emulator.
+- **Symptom:** "identical" delays that were only repeating the dry signal; a wrong conclusion about a sample rate change.
+- **Cause:** the window ended before the first echo; the comparison changed the rate label without changing the samples.
+- **Rule:** run until the repeats and the tail show up, change one variable at a time and use a resolution finer than the difference being measured.
+  A best fit at the edge of a search range means the model is wrong.
+
+### A test can pass by accident
+- **Source:** GP-150 V1.1.1. **Evidence:** emulator.
+- **Symptom:** a selection test passed even with the value ignored.
+- **Cause:** the preset load overwrote the knob written before it, and the preset's value led to the same expected result.
+- **Rule:** check the state after all loads and use an expected value different from the default.
+
+## Hardware, audio and memory
+
+### Do not assume the architecture or the sample rate
+- **Source:** GP-5, compared with the GP-150 from the same manufacturer. **Evidence:** analysis and emulator.
+- **Symptom:** what held for one model did not apply to the other.
+- **Cause:** the GP-5 has two processors, the library is split between them (code on one, metadata on the other) and audio runs at 44.1 kHz, not 48.
+- **Rule:** identify the processor of each section and measure the rate (through the echo of a factory delay) before porting anything.
+
+### Limits inherited from another model reject the right firmware
+- **Source:** GP-5. **Evidence:** analysis.
+- **Symptom:** the tool refused the original firmware.
+- **Cause:** a flash limit copied from the other model.
+- **Rule:** addresses and limits are target parameters, checked on every model and version.
+
+### Buffers and state have a size fixed at compile time
+- **Source:** GP-150 V1.1.1. **Evidence:** emulator.
+- **Symptom:** echoes at wrong times; a relocated module passed in the emulator but would have written into the neighboring block's code.
+- **Cause:** the time limit went past the circular buffer; there was state stored after the code, outside the declared sections.
+- **Rule:** measure every memory access, flag the ones leaving the window and reduce the knob range when the buffer cannot hold it.
+
+### DSP cost may be checked in several places
+- **Source:** GP-150 V1.1.1. **Evidence:** device.
+- **Symptom:** a block would not turn on although the meter showed headroom.
+- **Cause:** five functions summed the cost for the limit through a different path than the meter.
+- **Rule:** when you change how an effect is identified, find **all** readers. Declare the cost from the measured peak, not the average.
+
+### The UI assumes the entry does not change while on screen
+- **Source:** GP-150 V1.1.1. **Evidence:** emulator.
+- **Symptom:** the screen stopped on an invalid memory read.
+- **Cause:** the entry's knob count changed with the knob page open. A selection knob without a label list also stopped the screen.
+- **Rule:** do not change the parameter count while it is in use, and do not use a display format without checking the data it reads.
+
+### The app clamps values to the entry's range
+- **Source:** GP-150 V1.1.1. **Evidence:** device.
+- **Symptom:** a sent value arrived truncated.
+- **Cause:** the app fitted the knob to the declared range before the code saw it.
+- **Rule:** the declared range must cover every value a preset may store.
+
+## Protocol, storage and flashing
+
+### An unanswered query may be a missing handshake
+- **Source:** GP-150 V1.1.1. **Evidence:** device.
+- **Symptom:** the slot names query got no answer.
+- **Cause:** the warm-up command that the official editor sends first was missing.
+- **Rule:** capture the official editor's whole session, not just the message of interest, before concluding that a command does not exist.
+
+### The MIDI port may be exclusive and hang whoever opens it
+- **Source:** GP-150, on Linux. **Evidence:** device.
+- **Symptom:** the flashing tool stopped without a message.
+- **Cause:** a browser tab using Web MIDI held the port, and the open call blocked forever.
+- **Rule:** open without blocking, report who holds the port and check it before starting any flash.
+
+### Changing a storage geometry may erase the user's data
+- **Source:** GP-150 V1.1.1. **Evidence:** analysis.
+- **Cause:** the app checks the storage header at boot and reformats if it does not match the constants in the code.
+- **Rule:** before adding slots, find that check and tell the owner what will be erased. Prefer reusing the existing format.
+
+### A flash region with no references is not a free region
+- **Source:** GP-150 V1.1.1. **Evidence:** analysis.
+- **Cause:** no constant pointing to an area does not prove it is unused.
+- **Rule:** prove it with a canary on the device (write, restart, use, read) before storing anything there.
+
+### Record where every claim about the flasher came from
+- **Source:** GP-5. **Evidence:** capture analysis.
+- **Symptom:** the official program refused the update in a virtual machine, and the protocol known from another model did not fit.
+- **Cause:** framing, bootloader USB identification and checks differ between models of the same manufacturer.
+- **Rule:** send nothing to a bootloader using a protocol inferred from another model. Without a capture or the flasher code for that model, stop and
+  ask for authorization.
+
+## Build
+
+### Confirm that the image contains the new version
+- **Source:** GP-150 V1.1.1. **Evidence:** device.
+- **Symptom:** the change did not show up after flashing.
+- **Cause:** the image had not been rebuilt after the loader code changed.
+- **Rule:** rebuild and check the image (hash or expected excerpt) before flashing.
+
+### Compiler optimization can overflow the window
+- **Source:** GP-150 V1.1.1. **Evidence:** emulator and device.
+- **Symptom:** the code barely fit in the available space.
+- **Cause:** `-O2` inlines and unrolls loops; with `-Os` the same code went from about 4.1 KB to 2.3 KB.
+- **Rule:** measure size part by part before cutting features, and try `-Os` on anything that is not on the critical audio path.
+
+### What does not go into the file must be refused
+- **Source:** GP-150 V1.1.1. **Evidence:** emulator.
+- **Symptom:** constants were left behind without warning.
+- **Cause:** the format carried only the code, and the packer accepted sections it did not copy.
+- **Rule:** the packer fails, with a message, on any section or option the loader does not support.
