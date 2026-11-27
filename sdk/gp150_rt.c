@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-3.0-or-later */
+/* SPDX-License-Identifier: MIT */
 /* Minimal runtime linked into every module: the memory helpers the compiler may emit.
  * Compiled with -fno-builtin, so these never turn into calls to themselves. */
 #include <stddef.h>

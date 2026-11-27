@@ -57,10 +57,10 @@ lessons learned (including the failures). See [CONTRIBUTING.md](CONTRIBUTING.md)
 
 ## License
 
-Copyright (C) 2026 the VFX Guitar Plugin Spec contributors.
+[MIT](LICENSE). Copyright (c) 2026 the VFX Guitar Plugin Spec contributors.
 
-Licensed under the **GNU Lesser General Public License, version 3 or (at your option) any later version** (`LGPL-3.0-or-later`).
-See [COPYING.LESSER](COPYING.LESSER), which supplements the GNU GPL version 3 in [COPYING](COPYING). It is distributed without any warranty.
+You may use, modify and redistribute the specification, tools and SDK, including inside effects of any license, as long as the copyright and
+license notice are kept. Provided "as is", without any warranty.
 
 ## Trademarks
 

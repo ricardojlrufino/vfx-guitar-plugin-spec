@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: LGPL-3.0-or-later
+# SPDX-License-Identifier: MIT
 """Compile a C effect into a VFX file. Standalone: Python 3.10+ (standard library only) and Zig 0.14.
 
     python pack.py example/half.json -o half.vfx [--target target-gp150.json]

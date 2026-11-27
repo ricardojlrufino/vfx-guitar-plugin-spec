@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-3.0-or-later */
+/* SPDX-License-Identifier: MIT */
 /* Echo: the minimal effect with state. A big buffer in the block's SDRAM window, cleared by Init (the loader zeroes nothing).
  *   knobs[0] Mix 0..100   knobs[1] Repeat 0..90 (feedback)   knobs[2] Time 10..900 ms
  */

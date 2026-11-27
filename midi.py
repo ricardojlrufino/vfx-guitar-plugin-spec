@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LGPL-3.0-or-later
+# SPDX-License-Identifier: MIT
 """The slot side of the editor's USB-MIDI protocol (NAM / SnapTone slots), for upload.py: list and upload.
 
 Wire frame      F0 7F chk TOTAL(2) OFF(2) SEQ IDX nibble-data F7

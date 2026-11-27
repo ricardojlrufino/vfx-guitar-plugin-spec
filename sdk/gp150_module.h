@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-3.0-or-later */
+/* SPDX-License-Identifier: MIT */
 /* Former name of the SDK header, kept so existing sources keep building: the GP150_* names are aliases of the VFX1_* ones.
  * New code includes "vfx1_module.h". Both headers and both sets of names can be mixed.
  */

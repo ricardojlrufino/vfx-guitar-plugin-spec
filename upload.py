@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: LGPL-3.0-or-later
+# SPDX-License-Identifier: MIT
 """Send a VFX file to a slot of the pedal over USB-MIDI (GP-150 protocol, midi.py).
 
     python upload.py half.vfx --snap 60 --name Half [--dry-run]    # stored as "@Half"

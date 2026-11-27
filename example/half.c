@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-3.0-or-later */
+/* SPDX-License-Identifier: MIT */
 /* Half: the smallest effect, no state. Halves the signal (-6 dB): easy to hear, and to check by measuring. The knob does nothing. */
 #include "vfx1_module.h"
 

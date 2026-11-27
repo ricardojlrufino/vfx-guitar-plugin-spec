@@ -29,5 +29,5 @@ Thank you for helping. The project is in alpha: open an issue before a large cha
 
 ## License of contributions
 
-By contributing you agree that your contribution is licensed under `LGPL-3.0-or-later`, like the rest of the project, and you confirm that you have
-the right to submit it. Start new source files with `SPDX-License-Identifier: LGPL-3.0-or-later` in a comment.
+By contributing you agree that your contribution is licensed under the [MIT License](LICENSE), like the rest of the project, and you confirm that you
+have the right to submit it. Start new source files with `SPDX-License-Identifier: MIT` in a comment.

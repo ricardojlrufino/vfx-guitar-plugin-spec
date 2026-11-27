@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LGPL-3.0-or-later
+# SPDX-License-Identifier: MIT
 """The kit works on its own. Run from the repository root: python -m unittest discover tests"""
 import os
 import shutil

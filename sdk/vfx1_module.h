@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: LGPL-3.0-or-later */
+/* SPDX-License-Identifier: MIT */
 /* VFX1 effect module SDK: Valeton GP-150.
  *
  * A module is two functions the pedal calls through its library entry:
