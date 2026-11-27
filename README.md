@@ -1,4 +1,8 @@
-# VFX: Programmable Guitar Effects
+<p align="center">
+  <img src="assets/vfx-logo.webp" alt="VFX logo" width="420">
+</p>
+
+<h1 align="center">VFX: Programmable Guitar Effects</h1>
 
 **Specification status: alpha.** The file format, commands and behavior may change without backward compatibility.
 
