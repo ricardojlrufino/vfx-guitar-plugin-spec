@@ -12,15 +12,20 @@ Upload          P = 01 | payload = 50 10 1C 20 | slot u32 | 50 10 1C 20 | name[1
 Slot names      P = 03, cmd 0x1092 (NAM) or 0x1052 (SnapTone) | payload = cmd u16 | 2 u16; read only, after the 0x1070 warm-up
                 reply: P = 03 | cmd u16 | size u16 | records of 20 bytes: slot u16 | empty u16 | name[16] (ends at the first zero)
 
-The upload and the names query are verified on the pedal.
+Restart         optional: P = 00, cmd 0x1002 (VFX command) | payload = cmd u16 | 4 u16 | "VFXR"; after the 0x1070 warm-up
+                reply: P = 03 | cmd u16 | size u16 | status u16 (0 = restarting), then the pedal restarts
+
+The upload and the names query are verified on the pedal. The restart is verified on the GP-150.
 Needs `pip install mido python-rtmidi`; close anything that holds the pedal's MIDI port (browser editor, Suite).
 """
 import random
 import struct
 import time
 
-P_UPLOAD, P_QUERY, P_DONE = 0x01, 0x03, 0x09
+P_SET, P_UPLOAD, P_QUERY, P_DONE = 0x00, 0x01, 0x03, 0x09
 CMD_OPEN = 0x1070                              # warm-up: queries are only answered after it
+CMD_RESTART = 0x1002                           # VFX: restart the pedal
+RESTART_KEY = b'VFXR'
 TAG = bytes([0x50, 0x10, 0x1C, 0x20])          # observed in the capture
 DATA_SIZE = 8192
 NAME_FIELD = 16                                # 15 characters and a zero (checked on the pedal)
@@ -53,6 +58,11 @@ def message(p, cmd, payload):
 def list_message(cmd):
     """the query for the names of one slot area (0x1092 NAM, 0x1052 SnapTone); with CMD_OPEN it is the warm-up query"""
     return message(P_QUERY, cmd, struct.pack('<HH', cmd, 2))
+
+
+def restart_message():
+    """the request that restarts the pedal (VFX command)"""
+    return message(P_SET, CMD_RESTART, struct.pack('<HH', CMD_RESTART, len(RESTART_KEY)) + RESTART_KEY)
 
 
 def parse_slots(reply):
@@ -170,6 +180,14 @@ class Pedal:
         if not reply or reply[6:8] != struct.pack('<H', cmd):
             raise RuntimeError('no reply to the query 0x%04X' % cmd)
         return reply
+
+    def restart(self):
+        """restart the pedal; unsaved preset changes are lost. Raises RuntimeError without the reply (a firmware without the command)"""
+        self.query(CMD_OPEN)
+        list(self._pump(0.3))
+        reply = self.transact(restart_message(), want_reply={P_QUERY}, ack_timeout=3.0, reply_timeout=2.0)
+        if not reply or reply[6:8] != struct.pack('<H', CMD_RESTART) or reply[10:12] != b'\0\0':
+            raise RuntimeError('no reply to the restart command: turn the pedal off and on')
 
     def slots(self, cmd):
         """[(slot, empty, name)] of one area; writes nothing"""

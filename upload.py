@@ -5,8 +5,9 @@
     python upload.py half.vfx --snap 60 --name Half [--dry-run]    # stored as "@Half"
     python upload.py half.vfx --nam 12 --name Half
     python upload.py --list                              # what the slots hold (read only)
+    python upload.py --restart                           # optional command: restart the pedal (unsaved preset changes are lost)
 
-Needs `pip install mido python-rtmidi` (not for --dry-run). The slot is OVERWRITTEN. The pedal reads the slots at boot: restart it after.
+Needs `pip install mido python-rtmidi` (not for --dry-run). The slot is OVERWRITTEN. The pedal reads the slots at boot: restart it after (--restart, or by hand).
 Another firmware changes the slot table in the target file and, if its upload protocol differs, protocol.py.
 """
 import argparse
@@ -48,6 +49,7 @@ def main():
         target = json.load(f)
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument('--list', action='store_true', help='show what the slots hold, write nothing')
+    g.add_argument('--restart', action='store_true', help='restart the pedal (VFX command), write nothing')
     for k, s in target['slots'].items():
         g.add_argument('--' + k, type=int, metavar='SLOT', help='slot %d..%d' % (s['first'], s['last']))
     ap.add_argument('--name', help='up to 14 ASCII characters; "@" is added in front')
@@ -58,6 +60,16 @@ def main():
             list_slots(target)
         except (RuntimeError, OSError) as ex:
             sys.exit('error: %s' % ex)
+        return 0
+    if a.restart:
+        if a.dry_run:
+            print('restart message: %s' % protocol.restart_message().hex(' '))
+            return 0
+        try:
+            protocol.Pedal(target['midi_port']).restart()
+        except (RuntimeError, OSError) as ex:
+            sys.exit('error: %s' % ex)
+        print('the pedal is restarting')
         return 0
     if not a.file or a.name is None:
         ap.error('sending needs the file and --name')

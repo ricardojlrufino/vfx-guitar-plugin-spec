@@ -261,6 +261,37 @@ record up to the start of the code (name, cost, parameters).
 `[menu u8][flags u8: bit 0 = VFX][index u16][count u16][0 u16]` + the record up to the code; an index beyond the list returns only the 8 bytes. It
 only answers after the editor protocol's warm-up command `0x1070`.
 
+### Restart command (recommended, optional)
+
+The lists are built at boot, so an uploaded file needs a restart. A firmware **may** offer a command that does it. VFX support is complete without it:
+an editor must keep working with a firmware that does not have it, by asking the user to turn the device off and on.
+
+If you implement it:
+
+- nothing happens without the key `VFXR` (4 bytes) in the request, so that a stray or probing message never restarts the device;
+- the reply leaves **before** the restart, which goes into the normal application, never into the update mode;
+- reuse the firmware's own restart or shutdown path, so that the peripherals are left as the manufacturer leaves them;
+- check on the device that it restarts, that an uploaded effect is listed afterwards and that a request without the key does nothing.
+
+The command saves nothing: the editor asks the user first (unsaved preset changes are lost) and sends it only after the "done" reply of an upload,
+with no save in progress. Without a reply in about 2 seconds, it asks the user to restart the device by hand.
+
+**GP-150 example:** command `0x1002`, in the same table entry as `0x1001`. A set (`P = 00`), sent after the warm-up `0x1070` (the reply depends on it).
+
+| Direction | Bytes after the length |
+|---|---|
+| Request | `00 01` · `02 10` · `02 10` · `04 00` · `56 46 58 52` |
+| Reply | `03 01` · `02 10` · `02 10` · `02 00` · status u16 (0 = restarting) |
+
+The application has no restart command of its own: the routine sends the reply, runs a copy of the application's shutdown sequence (about 200 ms) with
+the value it uses for a normal restart, and the application's monitor task resets. The install refuses an application whose sequence differs.
+Verified on a GP-150 V1.1.1 device (an uploaded file with a valid and a replaced fxid, listed after the restart); on the GP-180 V1.1.1, in an
+emulator only. The request without the key was checked in an emulator only.
+
+```sh
+python upload.py --restart                          # restarts the pedal; ask its owner first
+```
+
 ## 11. Acceptance
 
 Verify in emulation and then on the device:

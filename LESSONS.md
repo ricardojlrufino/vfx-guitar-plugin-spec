@@ -110,6 +110,23 @@ was observed: `device`, `emulator` or `analysis` (reading the binary or captures
 - **Rule:** send nothing to a bootloader using a protocol inferred from another model. Without a capture or the flasher code for that model, stop and
   ask for authorization.
 
+### A missing restart command can be built from the firmware's own reset path
+- **Source:** Valeton GP-150 and GP-180 V1.1.1. **Evidence:** analysis and emulator; device (GP-150).
+- **Symptom:** the protocol had no command to restart the device; only one that restarts into the update mode.
+- **Cause:** both ways into a reset share a request variable in RAM and one monitor task; no command writes the normal-restart value alone.
+- **Rule:** follow the update command to the reset and look for the other values its monitor accepts. Run the manufacturer's shutdown sequence
+  instead of writing the reset register directly. Prefer a copy that writes the normal value from the start over calling the update routine and
+  changing its value afterwards (a race against the monitor); check the copied sequence against the application's code at install.
+
+### A preset that names a missing effect keeps its identifier
+- **Source:** Valeton GP-150 V1.1.1. **Evidence:** device.
+- **Symptom:** the file in a slot was replaced by the same effect with another fxid, and the preset that used the old one was selected and then
+  restarted with.
+- **Cause:** the block passed the audio unchanged (no freeze); the preset still held the old fxid, and the effect came back as soon as a file with
+  that fxid was listed again, without saving anything. What the screen showed was not checked.
+- **Rule:** never change an effect's fxid between versions. Test the missing-effect case on every firmware, both selecting the preset and booting
+  with it.
+
 ## Build
 
 ### Confirm that the image contains the new version

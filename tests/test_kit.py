@@ -26,6 +26,11 @@ class Messages(unittest.TestCase):
                + struct.pack('<HH16s', 2, 0, b'ABCDEFGHIJKLMNOP'))
         self.assertEqual(protocol.parse_slots(bytes(12) + rec), [(0, False, 'None'), (1, True, 'Empty'), (2, False, 'ABCDEFGHIJKLMNOP')])
 
+    def test_restart(self):
+        self.assertEqual(protocol.restart_message()[4:].hex(), '000102100210040056465852')
+        r = run('upload.py', '--restart', '--dry-run')
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
     def test_slot_name(self):
         self.assertEqual(protocol.slot_name('Half'), '@Half')
         self.assertEqual(protocol.slot_name('@Half'), '@Half')
