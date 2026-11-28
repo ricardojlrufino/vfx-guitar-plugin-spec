@@ -8,7 +8,7 @@
     python upload.py --restart                           # optional command: restart the pedal (unsaved preset changes are lost)
 
 Needs `pip install mido python-rtmidi` (not for --dry-run). The slot is OVERWRITTEN. The pedal reads the slots at boot: restart it after (--restart, or by hand).
-Another firmware changes the slot table in the target file and, if its upload protocol differs, protocol.py.
+Another firmware changes only the target file: the protocol is the same (AGENT.md, section 9).
 """
 import argparse
 import json

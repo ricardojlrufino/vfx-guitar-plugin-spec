@@ -54,7 +54,7 @@ the owner's authorization.
 | `VFX` container | version, block, size and CRC around the record | VFX |
 | Storage | where the user writes the files | each firmware |
 | Boot loader | validate, copy, append to the lists | each firmware |
-| Protocol queries | the editor reads what the slots hold and discovers effects and knobs | each firmware (recommended) |
+| Protocol | upload to a slot, slot names, effect query: the same on every firmware (sections 9 and 10) | VFX |
 | Build and upload | generate and install the file | `pack.py`, `upload.py` adapted |
 
 ## 4. What the firmware must offer
@@ -120,14 +120,15 @@ Porting to another model or version requires mapping these addresses and proving
 
 ## 6. File format
 
-Little-endian. The **container** is the VFX part; the envelope around it is whatever the firmware's storage accepts.
+Little-endian. The **container** is the VFX part. The file around it is the same on every firmware as far as a sending tool is concerned: the
+container starts at `0x1F0` and the record at `0x210` (section 9).
 
 Container:
 
 | Offset | Field |
 |---|---|
 | `+0x00` | `VFX\0` (4 bytes: `56 46 58 00`) |
-| `+0x04` | u32 container version (GP-150: **3**). A different record layout must use a different version |
+| `+0x04` | u32 container version (GP-150: **3**). A different record layout must use a different version, which defines the fields from `+0x14` on |
 | `+0x08` | u32 target block |
 | `+0x0C` | u32 record size, multiple of 4 |
 | `+0x10` | u32 CRC32 (zlib) of the record |
@@ -190,7 +191,7 @@ Manifest:
 1. Copy `target-gp150.json` and adjust: `cflags` (CPU and floating-point ABI), `runtime`, `blocks` (index and `[address, size]` in decimal of the
    code, RAM and SDRAM windows), `max_entry`, `container_version`, `file`, `slots`, `midi_port`.
 2. Replace `sdk/` with your header and runtime.
-3. If the effect record differs, rewrite `entry()` in `pack.py`. If the envelope differs, rewrite `wrap()` (and the offsets in `upload.py`).
+3. If the effect record differs, rewrite `entry()` in `pack.py`. Keep the container at `0x1F0`, and keep the protocol (section 9).
 4. `python pack.py effect.json --target target-<model>.json -o effect.bin`
 
 The code is not relocated: an effect is valid for the block, model and firmware version whose windows were used. The container does not declare model
@@ -198,9 +199,33 @@ or version yet; control that in distribution.
 
 ## 9. Upload
 
+### One protocol for every firmware
+
+A tool that writes VFX must work with any pedal that supports it, changing only the target file. So the protocol below, documented with the GP-150
+as reference, is **part of VFX**: when the manufacturer's protocol differs, the **firmware** implements this one (next to its own, which keeps
+working), not the tool a new one.
+
+| Same on every firmware | Described by the target file |
+|---|---|
+| framing, logical message, CRC-8, ACK and the "done" reply (`protocol.py`) | MIDI port name |
+| warm-up `0x1070` | the slot areas that exist (at least one) |
+| upload `0x1090` / `0x1050`, with 8192 bytes of data | first and last slot of each area, its maximum size and whether the file is cut |
+| slot names `0x1092` / `0x1052`, for each area that exists | the blocks |
+| slot name rule (`@` and 1 to 14 characters) | container version and record layout |
+| effect query `0x1001` (section 10) | |
+| file: container at `0x1F0` | file size and header |
+
+- An area uses the commands of NAM (`0x1090`, `0x1092`) or of SnapTone (`0x1050`, `0x1052`). A firmware with a single capture area uses the
+  SnapTone ones.
+- Slot numbers are the ones the pedal shows, from the first slot of the area. A names reply has record 0 and then one record per slot up to the last
+  one at least; its size comes from its header, so it differs between firmwares.
+- The firmware stores what its slot holds, starting wherever it wants in the data (it may keep only the container). It answers "done" after the
+  write ends, and refuses (no "done") a slot out of range or data without a container that fits.
+- The restart command stays optional.
+
 ### Read the slots before uploading
 
-Uploading overwrites the slot: read what is in it and show the owner first (rule 1). Every firmware with VFX should offer, for each storage area, a
+Uploading overwrites the slot: read what is in it and show the owner first (rule 1). Every firmware with VFX offers, for each storage area, the
 query that returns `(slot, empty, name)` for each slot; an editor shows the list in the slot selection field.
 
 **GP-150 example:** two **factory** queries (they do not depend on VFX support), one per area. Read only.
@@ -250,12 +275,13 @@ python upload.py echo.vfx --snap 60 --name "Lab Echo"     # stores "@Lab Echo"; 
 ```
 
 Restart the device: the lists are built at boot. Close editors that hold the MIDI port. Do not select in the capture block a slot that holds a VFX
-(the engine would read it as a model; untested). On another firmware, keep the script options and change the protocol in `protocol.py`.
+(the engine would read it as a model; untested). On another firmware, keep the scripts and pass its target file (`--target`).
 
 ## 10. Protocol query (for editors)
 
-An editor does not know a VFX in advance: offer a command that, given `(block, index)`, returns the list count, whether the entry is a VFX and the
-record up to the start of the code (name, cost, parameters).
+An editor does not know a VFX in advance: the firmware answers command `0x1001` which, given `(block, index)`, returns the list count, whether the
+entry is a VFX and the record up to the start of the code (name, cost, parameters). It is also how a sending tool finds out that the firmware has VFX
+support. The request and the reply header are the same on every firmware; the record bytes follow the layout of the target's container version.
 
 **GP-150 example:** command `0x1001`, in an empty entry of the MIDI command table. Query (mode 3): `[menu u8][index u16]`. Reply:
 `[menu u8][flags u8: bit 0 = VFX][index u16][count u16][0 u16]` + the record up to the code; an index beyond the list returns only the 8 bytes. It
