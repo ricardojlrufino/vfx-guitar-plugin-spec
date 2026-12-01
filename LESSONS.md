@@ -133,6 +133,21 @@ was observed: `device`, `emulator` or `analysis` (reading the binary or captures
 - **Cause:** two instances of the same message library dispatch to the same handlers; the first one found was not the USB one.
 - **Rule:** inject at the endpoint's own read function and check what its write function sends, framing and acknowledgement included.
 
+### Check the device's power before a long update
+- **Source:** Valeton GP-150 V1.1.1. **Evidence:** device.
+- **Symptom:** the update failed twice when the device left the USB bus, 42 s into a transfer and again while idle in update mode.
+- **Cause:** not confirmed; the owner suspects the battery, the device was also turning itself off.
+- **Rule:** make sure the device is powered for the whole update and stays on the bus for a while before starting. The bootloader was left
+  untouched and the same image was written on a later attempt.
+
+### An emulator that stubs the flash driver says nothing about writing the flash
+- **Source:** Valeton GP-150 V1.1.1. **Evidence:** device.
+- **Symptom:** a new write command passed every emulator test; on the device the data was stored and then the device froze before replying.
+- **Cause:** not confirmed. The handler ran from the memory-mapped flash it was asking to write; erase, program and caches are stubbed or absent
+  in the emulator.
+- **Rule:** list what the emulator replaces next to every proof. Treat the first write by new code as untested: have the owner at the device and
+  a way to read back what happened.
+
 ## Build
 
 ### Confirm that the image contains the new version
