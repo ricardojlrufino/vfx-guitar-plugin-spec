@@ -145,6 +145,8 @@ was observed: `device`, `emulator` or `analysis` (reading the binary or captures
 - **Symptom:** a new write command passed every emulator test; on the device the data was stored and then the device froze before replying.
 - **Cause:** not confirmed. The handler ran from the memory-mapped flash it was asking to write; erase, program and caches are stubbed or absent
   in the emulator.
+- **Follow-up (device):** moving the handler to RAM, with the data cache cleaned and the instruction cache invalidated after the copy, ended
+  the freeze (nine writes). Treat code that writes the flash it runs from as unsafe.
 - **Rule:** list what the emulator replaces next to every proof. Treat the first write by new code as untested: have the owner at the device and
   a way to read back what happened.
 

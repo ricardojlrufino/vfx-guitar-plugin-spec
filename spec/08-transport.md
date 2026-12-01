@@ -3,8 +3,7 @@
 One protocol for every pedal: a tool needs only the [profile](09-target-profile.md)'s MIDI port name. A firmware whose own protocol differs
 implements this one beside it. [`tools/transport.py`](../tools/transport.py) builds and reads these messages (it opens no port).
 
-**Status:** the framing is in use; commands `0x1000` and `0x1003` and the query payload of `0x1001` are specified here and not yet implemented by
-any firmware.
+**Status:** the framing is in use; the four commands are implemented by one firmware, and proven on its device.
 
 ## Framing
 
