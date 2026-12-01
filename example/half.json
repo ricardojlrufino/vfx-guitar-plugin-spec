@@ -1,5 +1,0 @@
-{
-  "name": "Half", "category": "Delay", "menu": "DLY", "id": "0x0f010903", "cost": 1,
-  "sources": ["half.c"],
-  "params": [{"name": "Level", "min": 0, "max": 100, "step": 1, "default": 100}]
-}

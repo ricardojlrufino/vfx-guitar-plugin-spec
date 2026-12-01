@@ -1,0 +1,229 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "VFX manifest",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/resolved"
+    },
+    {
+      "$ref": "#/$defs/authoring"
+    }
+  ],
+  "$defs": {
+    "resolved": {
+      "type": "object",
+      "required": [
+        "target",
+        "block",
+        "id",
+        "name",
+        "params"
+      ],
+      "properties": {
+        "target": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16
+        },
+        "abi": {
+          "type": "integer"
+        },
+        "menu": {
+          "type": "string"
+        },
+        "block": {
+          "enum": [
+            "gate",
+            "pre",
+            "wah",
+            "drive",
+            "amp",
+            "eq",
+            "mod",
+            "delay",
+            "reverb"
+          ]
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^0x[0-9A-Fa-f]{1,8}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 23
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 11
+        },
+        "cost": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "description": {
+          "type": "object"
+        },
+        "origin": {
+          "type": "string"
+        },
+        "tail": {
+          "type": "boolean"
+        },
+        "rates": {
+          "type": "array",
+          "items": {
+            "enum": [
+              44100,
+              48000
+            ]
+          }
+        },
+        "manifest": {
+          "const": 2
+        },
+        "params": {
+          "type": "array",
+          "maxItems": 15,
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 11
+              },
+              "min": {
+                "type": "number"
+              },
+              "max": {
+                "type": "number"
+              },
+              "step": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "default": {
+                "type": "number"
+              },
+              "idx": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 14
+              },
+              "unit": {
+                "enum": [
+                  "percent",
+                  "db",
+                  "ms",
+                  "s",
+                  "hz",
+                  "khz",
+                  "degrees",
+                  "pan"
+                ]
+              },
+              "suffix": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 7
+              },
+              "options": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "switch": {
+                "type": "boolean"
+              },
+              "sync": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 11
+              },
+              "tail_switch": {
+                "type": "boolean"
+              },
+              "buffer_limited": {
+                "type": "boolean"
+              },
+              "description": {
+                "type": "object"
+              }
+            },
+            "required": [
+              "name",
+              "min",
+              "max",
+              "step",
+              "default"
+            ]
+          }
+        }
+      }
+    },
+    "authoring": {
+      "type": "object",
+      "required": [
+        "manifest",
+        "targets"
+      ],
+      "properties": {
+        "manifest": {
+          "const": 2
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "compat": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^0x[0-9A-Fa-f]{1,8}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 23
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 11
+        },
+        "block": {
+          "enum": [
+            "gate",
+            "pre",
+            "wah",
+            "drive",
+            "amp",
+            "eq",
+            "mod",
+            "delay",
+            "reverb"
+          ]
+        },
+        "description": {
+          "type": "object"
+        },
+        "origin": {
+          "type": "string"
+        },
+        "targets": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  }
+}

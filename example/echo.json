@@ -1,9 +1,0 @@
-{
-  "name": "Echo", "category": "Delay", "menu": "DLY", "id": "0x0f01f001", "cost": 5,
-  "sources": ["echo.c"],
-  "params": [
-    {"name": "Mix", "min": 0, "max": 100, "step": 1, "default": 40},
-    {"name": "Repeat", "min": 0, "max": 90, "step": 1, "default": 35},
-    {"name": "Time", "min": 10, "max": 900, "step": 1, "default": 300, "f3": 25}
-  ]
-}

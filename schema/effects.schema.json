@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "VFX effect list",
+  "type": "object",
+  "required": [
+    "format",
+    "version",
+    "target",
+    "effects"
+  ],
+  "properties": {
+    "format": {
+      "const": "vfx-effects"
+    },
+    "version": {
+      "const": 1
+    },
+    "target": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 16
+    },
+    "generated": {
+      "type": "string"
+    },
+    "source": {
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "files",
+            "firmware",
+            "pedal"
+          ]
+        },
+        "name": {
+          "type": "string"
+        }
+      }
+    },
+    "effects": {
+      "type": "array",
+      "items": {
+        "$ref": "manifest.schema.json#/$defs/resolved"
+      }
+    }
+  }
+}

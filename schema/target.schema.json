@@ -1,0 +1,168 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "VFX target profile",
+  "type": "object",
+  "required": [
+    "spec",
+    "id",
+    "abi",
+    "cpu",
+    "audio",
+    "params",
+    "blocks",
+    "binding",
+    "container",
+    "midi",
+    "firmware"
+  ],
+  "properties": {
+    "spec": {
+      "const": "0.2"
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 16
+    },
+    "abi": {
+      "type": "integer"
+    },
+    "cpu": {
+      "type": "object"
+    },
+    "audio": {
+      "type": "object",
+      "required": [
+        "rate",
+        "max_frames"
+      ],
+      "properties": {
+        "rate": {
+          "enum": [
+            44100,
+            48000
+          ]
+        },
+        "max_frames": {
+          "type": "integer",
+          "maximum": 64
+        }
+      }
+    },
+    "params": {
+      "type": "object",
+      "required": [
+        "max"
+      ],
+      "properties": {
+        "max": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 15
+        }
+      }
+    },
+    "blocks": {
+      "type": "object",
+      "propertyNames": {
+        "enum": [
+          "gate",
+          "pre",
+          "wah",
+          "drive",
+          "amp",
+          "eq",
+          "mod",
+          "delay",
+          "reverb"
+        ]
+      },
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "menu",
+          "memory"
+        ],
+        "properties": {
+          "menu": {
+            "type": "string"
+          },
+          "memory": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": [
+                  "fast",
+                  "large"
+                ],
+                "properties": {
+                  "fast": {
+                    "type": "integer"
+                  },
+                  "large": {
+                    "type": "integer"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": [
+                  "shared"
+                ],
+                "properties": {
+                  "shared": {
+                    "type": "integer"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "binding": {
+      "type": "object",
+      "required": [
+        "adapter",
+        "packer"
+      ]
+    },
+    "container": {
+      "type": "object",
+      "required": [
+        "max_bytes"
+      ]
+    },
+    "midi": {
+      "type": "object",
+      "required": [
+        "port"
+      ]
+    },
+    "firmware": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "model",
+          "version",
+          "proof"
+        ]
+      }
+    },
+    "provides": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "dry",
+          "double",
+          "background"
+        ]
+      }
+    },
+    "reserved": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}

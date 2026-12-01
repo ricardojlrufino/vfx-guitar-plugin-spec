@@ -1,7 +1,7 @@
 # VFX: lessons learned in firmware reverse engineering
 
 What went wrong, or nearly did, while analyzing and modifying firmwares for VFX. Read it **before** starting a new firmware and add what you learn
-(rules and entry template in [AGENT.md](AGENT.md), section 12).
+(rules and entry template in [AGENT.md](AGENT.md), section 6).
 
 Addresses and numbers belong to the firmware named in **Source**: they are examples and are not valid elsewhere. **Evidence** says where the lesson
 was observed: `device`, `emulator` or `analysis` (reading the binary or captures).
