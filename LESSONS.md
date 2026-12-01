@@ -127,6 +127,12 @@ was observed: `device`, `emulator` or `analysis` (reading the binary or captures
 - **Rule:** never change an effect's fxid between versions. Test the missing-effect case on every firmware, both selecting the preset and booting
   with it.
 
+### A device may have more than one message link: prove on the one the cable uses
+- **Source:** Valeton GP-150 V1.1.1. **Evidence:** emulator.
+- **Symptom:** a proof of long messages passed, but its replies never reached the USB endpoint.
+- **Cause:** two instances of the same message library dispatch to the same handlers; the first one found was not the USB one.
+- **Rule:** inject at the endpoint's own read function and check what its write function sends, framing and acknowledgement included.
+
 ## Build
 
 ### Confirm that the image contains the new version

@@ -32,6 +32,8 @@ Status: 0 stored, 1 no such slot, 2 too large for the slot, 3 unknown format or 
 accepted, 7 write failed, 8 the record does not match the header.
 
 Slots are numbered from 1 to N; where the firmware keeps them is its own matter. Writing overwrites: a tool shows what a slot holds and asks first.
+A slot that holds something other than an effect (a user's capture, say) is reported by `0x1003` as not empty, with identifier 0, block 0 and the
+name the device shows; writing an effect there replaces it, and the firmware does not refuse.
 Lists are built at boot, so a new effect appears after a restart. Nothing happens on `0x1002` without the key.
 
 ## Information (`0x1003`)
