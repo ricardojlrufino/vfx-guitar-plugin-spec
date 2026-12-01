@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MIT */
-/* Tremolo: a modulation whose speed does not depend on the sample rate, with named options. */
+/* LabTremolo: a modulation whose speed does not depend on the sample rate, with named options. */
 #include "vfx_effect.h"
 #include "vfx_math.h"
 
@@ -45,7 +45,7 @@ static void process(void *state, const struct vfx_io *io)
 
 VFX_EFFECT = {
     VFX_HEADER,
-    .name = "Tremolo", .category = "Tremolo", .block = VFX_MOD,
+    .name = "LabTremolo", .category = "Tremolo", .block = VFX_MOD,
     .params = params, .nparams = VFX_COUNT(params),
     .state_size = sizeof(struct state),
     .init = init, .process = process,

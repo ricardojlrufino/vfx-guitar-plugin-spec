@@ -182,3 +182,12 @@ was observed: `device`, `emulator` or `analysis` (reading the binary or captures
 - **Symptom:** the command that lists the slots (identifier, block, name of each) could not be answered by the processor that speaks USB.
 - **Cause:** the slot contents live in the flash the other processor owns and validates; the USB side only keeps the clone names.
 - **Rule:** extend the existing internal query of the owner (here one more category of command 0x3000) and answer from live data, never from a cache that a native editor command can make stale. Tests must run the other task while the first waits.
+
+### A time constant computed with a coarse exponential depends on the sample rate
+- **Source:** waveod blocks run at 44.1 and 48 kHz. **Evidence:** computer and emulator.
+- **Symptom:** a compressor's release of 300 ms measured about 40 % off, and differently at 44.1 and at 48 kHz; a modulation whose speed was
+  divided by a fixed 44100 ran 8.8 % fast at 48 kHz.
+- **Cause:** the smoothing coefficient is `1 - 1/(ms * rate / 1000)`, about 0.9999, and the exponential that computed it had a relative error
+  of 8.5e-5, as large as the `1/(...)` that matters. Constants designed for one rate stayed in the code as well.
+- **Rule:** compute coefficients with a function whose error is far below the coefficient's distance from 1, and take every rate-dependent
+  constant from the rate the host passes. Test with the same signal, defined in time, at both rates, and compare the output at the same instants.
