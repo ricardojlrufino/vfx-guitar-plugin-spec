@@ -169,3 +169,16 @@ was observed: `device`, `emulator` or `analysis` (reading the binary or captures
 - **Symptom:** constants were left behind without warning.
 - **Cause:** the format carried only the code, and the packer accepted sections it did not copy.
 - **Rule:** the packer fails, with a message, on any section or option the loader does not support.
+
+### A reference run must start from the target's defaults, not the effect's
+- **Source:** Pocket Master CFW1.1, effects repository. **Evidence:** emulator.
+- **Symptom:** the emulated pedal and the same source on the computer differed by one echo (0.2 of full scale) at block 84.
+- **Cause:** the buffer the target grants cuts a knob range (Echo's Time to 122 ms) and its default with it; the host instance started
+  from the effect's own default (300 ms) and clamped it to the buffer's length instead, a different delay.
+- **Rule:** build the reference instance with the knob values the target's manifest declares, not the source's, and grant it the same buffer.
+
+### Data only one processor can read needs a question to that processor
+- **Source:** Pocket Master CFW1.1 (two processors). **Evidence:** emulator.
+- **Symptom:** the command that lists the slots (identifier, block, name of each) could not be answered by the processor that speaks USB.
+- **Cause:** the slot contents live in the flash the other processor owns and validates; the USB side only keeps the clone names.
+- **Rule:** extend the existing internal query of the owner (here one more category of command 0x3000) and answer from live data, never from a cache that a native editor command can make stale. Tests must run the other task while the first waits.
