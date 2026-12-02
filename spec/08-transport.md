@@ -7,10 +7,12 @@ implements this one beside it. [`tools/transport.py`](../tools/transport.py) bui
 
 ## Framing
 
-SysEx frames: `F0 7F chk TOTAL(2) OFF(2) SEQ IDX data F7`.
+SysEx frames: `F0 7F chk TOTAL(3) OFF(3) SEQ IDX data F7`.
 
 - `chk`: CRC-8, polynomial 0x31, start 0, over the bytes after it up to `F7`, `& 0x7F`.
-- `TOTAL`, `OFF`: 14 bits, low seven first: the message length and this packet's offset in it.
+- `TOTAL`, `OFF`: 21 bits each, in three bytes of seven bits, low first: the message length and this packet's offset in it. The message's own
+  `length` is 16 bits, so a message, and the container in it, is at most 65535 bytes less its headers; what a pedal takes is its profile's
+  `container.max_bytes`.
 - `data`: up to 119 bytes of the message per packet, each as two nibbles, high first.
 - The receiver acknowledges a whole message with a frame of zero `TOTAL` and `OFF` and the same `SEQ`.
 

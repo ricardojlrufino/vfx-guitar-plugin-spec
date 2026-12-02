@@ -138,10 +138,10 @@ class Pedal:
         self.rx, self.out, self.status, self.written = {}, [], status, []
 
     def send(self, f):
-        total, off, seq = f[3] | f[4] << 7, f[5] | f[6] << 7, f[7]
+        total, off, seq, _ = transport.frame_fields(f)
         if total == 0:
             return
-        wire = f[9:-1]
+        wire = f[transport.HEADER:-1]
         got = self.rx.setdefault(seq, bytearray())
         got += bytes(wire[i] << 4 | wire[i + 1] for i in range(0, len(wire), 2))
         if len(got) >= total:

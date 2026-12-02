@@ -50,14 +50,14 @@ class Link:
 
     def _pump(self):
         for f in self.port.poll():
-            if len(f) < 10:
+            if len(f) < transport.HEADER + 1:
                 continue
-            total, off, seq = f[3] | f[4] << 7, f[5] | f[6] << 7, f[7]
+            total, off, seq, _ = transport.frame_fields(f)
             if total == 0:
                 if off == 0:
                     self.acked.add(seq)
                 continue
-            wire = f[9:-1]
+            wire = f[transport.HEADER:-1]
             if f[2] != transport.crc8(f[3:-1]) & 0x7F:
                 continue
             data = bytes(wire[i] << 4 | wire[i + 1] for i in range(0, len(wire) - 1, 2))

@@ -148,8 +148,8 @@ class Wire(unittest.TestCase):
         msg = transport.restart_request()
         self.assertEqual(msg.hex(), '01f20c00000102100210040056465852')
         self.assertEqual(transport.packetize(msg, 5)[0].hex(),
-                         'f07f7210000000050000010f02000c0000000000010002010000020100000400000506040605080502f7')
-        self.assertEqual(transport.ack_frame(9).hex(), 'f07f43000000000900f7')
+                         'f07f65100000000000050000010f02000c0000000000010002010000020100000400000506040605080502f7')
+        self.assertEqual(transport.ack_frame(9).hex(), 'f07f430000000000000900f7')
 
     def test_write(self):
         c = container(manifest())
