@@ -59,7 +59,9 @@ def describe(sources, outdir, extra=()):
     script, elf = os.path.join(outdir, 'describe.ld'), os.path.join(outdir, 'describe.elf')
     with open(script, 'w') as f:
         f.write(SCRIPT)
-    _run([zig, 'ld.lld', '-T', script, '--gc-sections', '--undefined=' + SYMBOL, '-e', SYMBOL, '-o', elf, *objects],
+    # the code is never run, only the descriptor read: calls the generic core cannot resolve (double precision) are not an
+    # error here; the portability checks (check.py) report them against what the effect declares
+    _run([zig, 'ld.lld', '-T', script, '--unresolved-symbols=ignore-all', '--gc-sections', '--undefined=' + SYMBOL, '-e', SYMBOL, '-o', elf, *objects],
          'link of the effect')
     sections, syms = _elf(elf)
 

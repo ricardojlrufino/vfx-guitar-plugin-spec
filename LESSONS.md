@@ -191,3 +191,15 @@ was observed: `device`, `emulator` or `analysis` (reading the binary or captures
   of 8.5e-5, as large as the `1/(...)` that matters. Constants designed for one rate stayed in the code as well.
 - **Rule:** compute coefficients with a function whose error is far below the coefficient's distance from 1, and take every rate-dependent
   constant from the rate the host passes. Test with the same signal, defined in time, at both rates, and compare the output at the same instants.
+
+### A block designed for one rate says so, and the checks must not stop at the first mistake
+- **Source:** the ten modulation, delay, reverb and synth blocks of waveod. **Evidence:** computer and emulator.
+- **Symptom:** none of the sixteen blocks built at first: `__builtin_fmaxf` became a libm call on the generic core, `double` code broke the
+  descriptor link, `"2x\0" "4x\0"` written as `"2x\04x\0"` made one option, and a `poll()` had no `background()`.
+- **Cause:** (1) the builtins have no instruction on a core without ARMv8 FP; (2) the descriptor link ran the linker's undefined-symbol check on
+  code it never runs; (3) `\0` followed by a digit is an octal escape; (4) the bridge did not map `poll`.
+- **Rule:** replace min/max builtins with comparisons in a patch; let the descriptor link ignore unresolved symbols (the portability checks
+  report them against what the effect declares); emit each option as its own literal; map `poll` to `background` and declare it.
+  A block with constants of 44.1 kHz declares `VFX_RATE_44100` rather than run wrong at 48 kHz; patch only the ones whose rate flows
+  from one place (Vibe, Phaser, Flanger), and test with a chord defined in time at both rates against a control with the sweep 9 % faster.
+- **Size:** `-Os` made the same modules 20-45 % smaller; measure the container before reaching for a bigger message.
