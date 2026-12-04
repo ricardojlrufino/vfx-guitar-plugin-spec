@@ -11,6 +11,7 @@ For a developer, or an AI agent, who is going to **add VFX to a firmware** (or m
 4. In your report, separate what was verified by tests on a computer or emulator, what was verified on the device and what was not verified.
 5. An effect is native code without isolation. CRCs detect corruption, not authorship. Do not load a file of unknown origin.
 6. Read [LESSONS.md](LESSONS.md) before analyzing a firmware and record new lessons while you work (section 6).
+7. Always keep the analysis of the firmware in `docs/firmware-map.md`, in the working directory of the target project, written in English (section 3, step 1).
 
 ## 2. What to read
 
@@ -26,6 +27,11 @@ For a developer, or an AI agent, who is going to **add VFX to a firmware** (or m
 
 1. **Find and prove each requirement** of [chapter 10](spec/10-firmware.md). With a closed binary: find the library load; list **every** reader of
    the effect lists; prove that the memory you take is not used, in an emulator and then with a canary on the device.
+
+   **Record every finding in `docs/firmware-map.md`** (that exact path, always English, whatever language the conversation is in), as you
+   find it, not at the end. Create it at the first finding; update it, do not start another file. It holds the address maps, commands,
+   measurements and the open questions, each marked `device`, `emulator` or `analysis`, plus what is not verified yet. Same restrictions as
+   a lesson: no manufacturer code or bytes, keys, personal data, serial numbers or local paths.
 2. **Write the target** and build the examples (`tools/build.py`). Compare the audio of a built effect, run in an emulator, with the same source run
    on the computer (`tools/vfxhost.py`).
 3. **Boot loader**, tested with the whole firmware in an emulator, including bad containers.
@@ -70,7 +76,7 @@ lesson that was confirmed, does not apply or is wrong (note the model in the ent
 ```
 
 - One lesson per entry, short. Do not record a guess as a fact.
-- Address maps, commands and measurements go in the target's own documents. A lesson may quote an address as an example.
+- Address maps, commands and measurements go in the target's `docs/firmware-map.md`. A lesson may quote an address as an example.
 - No manufacturer code or bytes, keys, personal data, serial numbers or paths from the machine of whoever ran the work.
 
 **When finishing:** show the owner the new or changed entries, or say there were none, and suggest sending them as a pull request. Do not publish or
