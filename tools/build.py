@@ -98,7 +98,7 @@ def resolve_target(authoring, descriptor, profile):
         q = dict(p, idx=i)
         if q.get('buffer_limited'):
             top = placement.usable_max(dict(q, flags=placement.BUFFER_LIMITED), descriptor['buffer_size'],
-                                       where['buffer_bytes'])
+                                       where['buffer_bytes'], profile['audio']['rate'])
             q.update(max=top, default=min(q['default'], top))
         q.update(change)
         if q.pop('hidden', False) or q['idx'] >= profile['params']['max']:

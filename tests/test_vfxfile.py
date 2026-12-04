@@ -151,6 +151,17 @@ class Wire(unittest.TestCase):
                          'f07f65100000000000050000010f02000c0000000000010002010000020100000400000506040605080502f7')
         self.assertEqual(transport.ack_frame(9).hex(), 'f07f430000000000000900f7')
 
+    def test_two_byte_lengths(self):
+        """a profile with midi.length_bytes 2: the 14-bit frames of the older firmwares"""
+        msg = transport.restart_request()
+        fr = transport.packetize(msg, 5, 2)
+        self.assertEqual(len(fr[0]), len(transport.packetize(msg, 5)[0]) - 2)
+        self.assertEqual(transport.frame_fields(fr[0], 2), (len(msg), 0, 5, 0))
+        self.assertEqual(transport.frame_fields(transport.ack_frame(9, 2), 2), (0, 0, 9, 0))
+        with self.assertRaises(BadFile):
+            transport.packetize(bytes(16384), 1, 2)
+        self.assertEqual(len(transport.packetize(bytes(16383), 1, 2)), 138)
+
     def test_write(self):
         c = container(manifest())
         p, cmd, args = transport.parse_message(transport.write_request(7, c))

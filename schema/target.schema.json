@@ -137,7 +137,16 @@
       "type": "object",
       "required": [
         "port"
-      ]
+      ],
+      "properties": {
+        "length_bytes": {
+          "enum": [
+            2,
+            3
+          ],
+          "default": 3
+        }
+      }
     },
     "firmware": {
       "type": "array",

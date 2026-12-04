@@ -6,7 +6,7 @@
     python tools/upload.py --port NAME echo.vfx --slot 3 [--yes]   --yes: overwrite a slot that is not empty
     python tools/upload.py --port NAME --restart                   unsaved preset changes are lost
 
---open 0xNNNN: the session-opening command some firmwares require. Needs `pip install mido python-rtmidi`.
+--open 0xNNNN: the session-opening command some firmwares require. --length-bytes 2: firmwares whose frames carry 14-bit lengths. Needs `pip install mido python-rtmidi`.
 """
 import argparse
 import os
@@ -43,21 +43,21 @@ class Midi:
 class Link:
     """messages over a port: packets, acknowledgements, reassembly"""
 
-    def __init__(self, port, timeout=5.0):
-        self.port, self.timeout = port, timeout
+    def __init__(self, port, timeout=5.0, length_bytes=transport.LENGTH_BYTES):
+        self.port, self.timeout, self.n = port, timeout, length_bytes
         self.seq = random.randint(1, 0x60)
         self.rx, self.acked, self.inbox = {}, set(), []
 
     def _pump(self):
         for f in self.port.poll():
-            if len(f) < transport.HEADER + 1:
+            if len(f) < transport.header(self.n) + 1:
                 continue
-            total, off, seq, _ = transport.frame_fields(f)
+            total, off, seq, _ = transport.frame_fields(f, self.n)
             if total == 0:
                 if off == 0:
                     self.acked.add(seq)
                 continue
-            wire = f[transport.HEADER:-1]
+            wire = f[transport.header(self.n):-1]
             if f[2] != transport.crc8(f[3:-1]) & 0x7F:
                 continue
             data = bytes(wire[i] << 4 | wire[i + 1] for i in range(0, len(wire) - 1, 2))
@@ -65,7 +65,7 @@ class Link:
             if off == len(got):
                 got += data
             if len(got) >= total:
-                self.port.send(transport.ack_frame(seq))
+                self.port.send(transport.ack_frame(seq, self.n))
                 self.inbox.append(bytes(self.rx.pop(seq)))
 
     def _wait(self, found, timeout):
@@ -83,7 +83,7 @@ class Link:
         self.rx.clear()
         seq, self.seq = self.seq, self.seq % 0x7F + 1
         self.acked.discard(seq)
-        for f in transport.packetize(msg, seq):
+        for f in transport.packetize(msg, seq, self.n):
             self.port.send(f)
         if self._wait(lambda: True if seq in self.acked else None, self.timeout) is None:
             raise RuntimeError('the pedal did not acknowledge command 0x%04X' % cmd)
@@ -144,6 +144,8 @@ def main(argv=None, port=None):
     ap.add_argument('--list', action='store_true')
     ap.add_argument('--restart', action='store_true')
     ap.add_argument('--open', type=lambda v: int(v, 0))
+    ap.add_argument('--length-bytes', type=int, choices=(2, 3), default=transport.LENGTH_BYTES,
+                    help='bytes of TOTAL and OFF in a frame: the profile\'s midi.length_bytes (default %(default)s)')
     a = ap.parse_args(argv)
     if sum((a.list, a.restart, a.file is not None)) != 1 or (a.file and a.slot is None):
         ap.error('give --list, --restart, or a file with --slot')
@@ -152,9 +154,9 @@ def main(argv=None, port=None):
         if a.file:
             with open(a.file, 'rb') as f:
                 doc = vfxfile.load(f.read(vfxfile.MAX_FILE + 1))
-        link = Link(port or Midi(a.port))
+        link = Link(port or Midi(a.port), length_bytes=a.length_bytes)
         if a.open is not None:
-            for f in transport.packetize(transport.message(transport.P_QUERY, a.open, b''), 0x7F):
+            for f in transport.packetize(transport.message(transport.P_QUERY, a.open, b''), 0x7F, a.length_bytes):
                 link.port.send(f)
             time.sleep(0.3)
         if a.list:

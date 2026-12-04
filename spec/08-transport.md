@@ -13,6 +13,8 @@ SysEx frames: `F0 7F chk TOTAL(3) OFF(3) SEQ IDX data F7`.
 - `TOTAL`, `OFF`: 21 bits each, in three bytes of seven bits, low first: the message length and this packet's offset in it. The message's own
   `length` is 16 bits, so a message, and the container in it, is at most 65535 bytes less its headers; what a pedal takes is its profile's
   `container.max_bytes`.
+- A firmware that reads 14-bit lengths (two bytes of seven, up to 16383 bytes a message) declares `midi.length_bytes` 2 in its
+  [profile](09-target-profile.md); everything else in the frame is the same. The default is 3.
 - `data`: up to 119 bytes of the message per packet, each as two nibbles, high first.
 - The receiver acknowledges a whole message with a frame of zero `TOTAL` and `OFF` and the same `SEQ`.
 

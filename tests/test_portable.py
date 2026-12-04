@@ -197,6 +197,7 @@ class Placement(unittest.TestCase):
         self.assertEqual(placement.usable_max(p, 1000, 1000), 900)
         self.assertEqual(placement.usable_max(p, 1000, 333), 295)
         self.assertEqual(placement.usable_max(p, 1000, 1), 10)
+        self.assertEqual(placement.usable_max(p, 1000, 459, 24000), 825)       # half the rate needs half the buffer
         self.assertEqual(placement.usable_max(dict(p, flags=0), 1000, 1), 900)
 
 

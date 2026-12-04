@@ -10,7 +10,7 @@ P_SET, P_UPLOAD, P_QUERY, P_DONE = 0x00, 0x01, 0x03, 0x09
 CMD_WRITE, CMD_QUERY, CMD_RESTART, CMD_INFO = 0x1000, 0x1001, 0x1002, 0x1003
 RESTART_KEY = b'VFXR'
 CHUNK = 119
-LENGTH_BYTES = 3                  # TOTAL and OFF: 7 bits each, low first
+LENGTH_BYTES = 3                  # TOTAL and OFF: 7 bits each, low first; 2 is what some firmwares speak (profile midi.length_bytes)
 HEADER = 5 + 2 * LENGTH_BYTES      # F0 7F chk, TOTAL, OFF, SEQ, IDX
 PROTOCOL = 1
 STATUS = ('stored', 'no such slot', 'too large for the slot', 'unknown format or version', 'wrong CRC',
@@ -56,33 +56,36 @@ def _frame(body, wire):
     return bytes([0xF0, 0x7F, chk, *body, *wire, 0xF7])
 
 
-def _length(n):
-    return [(n >> (7 * i)) & 0x7F for i in range(LENGTH_BYTES)]
+def header(n=LENGTH_BYTES):
+    return 5 + 2 * n
 
 
-def frame_fields(f):
-    """a frame -> (TOTAL, OFF, SEQ, IDX); the data starts at f[HEADER:-1]"""
-    _need(len(f) >= HEADER + 1, 'short frame')
-    n = LENGTH_BYTES
+def _length(v, n):
+    return [(v >> (7 * i)) & 0x7F for i in range(n)]
+
+
+def frame_fields(f, n=LENGTH_BYTES):
+    """a frame -> (TOTAL, OFF, SEQ, IDX); the data starts at f[header(n):-1]"""
+    _need(len(f) >= header(n) + 1, 'short frame')
     value = lambda at: sum(f[at + i] << 7 * i for i in range(n))      # noqa: E731
     return value(3), value(3 + n), f[3 + 2 * n], f[4 + 2 * n]
 
 
-def packetize(msg, seq):
-    """a message -> its SysEx frames"""
+def packetize(msg, seq, n=LENGTH_BYTES):
+    """a message -> its SysEx frames; n = bytes of TOTAL and OFF (2: up to 16383 bytes, 3: up to 2097151)"""
     total = len(msg)
-    _need(total < 1 << 7 * LENGTH_BYTES, 'message too long')
+    _need(total < 1 << 7 * n, 'message too long')
     out = []
     for idx, off in enumerate(range(0, total, CHUNK)):
         wire = []
         for b in msg[off:off + CHUNK]:
             wire += [b >> 4, b & 0x0F]
-        out.append(_frame([*_length(total), *_length(off), seq & 0x7F, idx & 0x7F], wire))
+        out.append(_frame([*_length(total, n), *_length(off, n), seq & 0x7F, idx & 0x7F], wire))
     return out
 
 
-def ack_frame(seq):
-    return _frame([*_length(0), *_length(0), seq & 0x7F, 0], [])
+def ack_frame(seq, n=LENGTH_BYTES):
+    return _frame([*_length(0, n), *_length(0, n), seq & 0x7F, 0], [])
 
 
 def write_request(slot, container):

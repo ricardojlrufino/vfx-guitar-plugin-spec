@@ -88,7 +88,7 @@ class Build(unittest.TestCase):
         small, small_raw = vfxfile.select(doc, 'small', 1)
         self.assertEqual((big['cost'], small['cost'], big['menu'], big['tail']), (7, 3, 'D', True))
         self.assertEqual([p['name'] for p in small['params']], ['Mix', 'Repeat', 'Time'])       # the last knob goes first
-        self.assertEqual((small['params'][0]['default'], small['params'][2]['max'], big['params'][2]['max']), (55, 99, 900))
+        self.assertEqual((small['params'][0]['default'], small['params'][2]['max'], big['params'][2]['max']), (55, 108, 900))      # 99 at 48 kHz; the small target runs at 44.1 kHz
         record = json.loads(vfxfile.parse_container(small_raw)['record'].rstrip(b'\0'))
         self.assertEqual((record['knobs'], record['memory']['buffer_bytes']), ([0, 1, 2, None], 38400))
         # rebuilding one target keeps the others

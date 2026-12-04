@@ -21,6 +21,8 @@ Everything about one pedal and firmware lives in a **target**, outside this spec
 
 - `blocks`: only the blocks that accept effects; memory as in [memory](02-memory.md).
 - `params.max`: knobs beyond it are hidden, last first (rule P6).
+- `midi.length_bytes` (optional, default 3): bytes of `TOTAL` and `OFF` in a transport frame, 3 or 2 ([transport](08-transport.md)). A pedal
+  whose firmware reads 14-bit lengths declares 2.
 - `proof` per block: `device`, `emulator` or `build`.
 
 ## The binding

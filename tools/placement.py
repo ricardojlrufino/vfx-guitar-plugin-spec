@@ -8,6 +8,7 @@ import math
 
 STATE_FAST_ONLY = 0x0008
 BUFFER_LIMITED = 0x04
+VFX_MAX_RATE = 48000                # include/vfx_effect.h
 
 
 class DoesNotFit(ValueError):
@@ -66,9 +67,12 @@ def place(effect, candidates, reserved=0):
     raise DoesNotFit(reasons)
 
 
-def usable_max(param, buffer_size, granted):
+def usable_max(param, buffer_size, granted, rate=None):
     """the largest value of a parameter flagged VFX_BUFFER_LIMITED with this much buffer: param is min, max, step,
-    flags. Targets show it as the knob's maximum."""
+    flags. Targets show it as the knob's maximum. `buffer_size` is for VFX_MAX_RATE: a target that runs slower needs
+    proportionally less (`rate`, the profile's audio rate)."""
+    if rate:
+        buffer_size = buffer_size * min(rate, VFX_MAX_RATE) / VFX_MAX_RATE
     if not param.get('flags', 0) & BUFFER_LIMITED or granted >= buffer_size:
         return param['max']
     top = param['max'] * granted / buffer_size

@@ -27,8 +27,9 @@ With `buffer_min` above zero the effect works with any buffer from `buffer_min` 
 exactly `buffer_size`.
 
 - `env->buffer_bytes` is the size granted. The effect sizes its lines from it.
-- A parameter flagged `VFX_BUFFER_LIMITED` (a delay time) shows a smaller maximum: `max * granted / buffer_size`, rounded down to a step and never
-  below `min`. This assumes the buffer grows in proportion to the parameter's maximum.
+- A parameter flagged `VFX_BUFFER_LIMITED` (a delay time) shows a smaller maximum: `max * granted / needed`, rounded down to a step and never
+  below `min`, where `needed` is `buffer_size` scaled by the target's audio rate over `VFX_MAX_RATE`, the rate capped at `VFX_MAX_RATE` (a 44.1 kHz target needs less than 48 kHz; a faster one needs no more).
+  This assumes the buffer grows in proportion to the parameter's maximum.
 - A knob may still arrive above that maximum (a preset made on another pedal): the effect clamps what it reads and never leaves its buffer.
 - Size `buffer_size` for `VFX_MAX_RATE`, as always.
 
