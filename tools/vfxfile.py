@@ -87,6 +87,66 @@ def parse_container(data):
                 name=text(name, NAME_LEN, 'name'), record=bytes(data[header:]), size=total)
 
 
+# ---------------------------------------------------------------- parts
+
+PART_MAGIC, PART_VERSION = b'VFXP', 1
+PART = struct.Struct('<BBHIII')                  # after HEADER: index, count, 0, size and CRC32 field of the whole container, 0
+PART_HEADER = HEADER.size + PART.size            # 80
+MAX_PARTS = 255
+
+
+def split_container(container, rooms):
+    """a container larger than a slot -> its parts, one for each of the first slots of `rooms` (what each takes, in bytes) that it needs"""
+    parse_container(container)
+    chunks, at = [], 0
+    for room in rooms:
+        if at == len(container):
+            break
+        n = min((room - PART_HEADER) & ~3, len(container) - at)
+        _need(n > 0, 'a slot of %d bytes holds no part' % room)
+        chunks.append(container[at:at + n])
+        at += n
+    _need(at == len(container), '%d bytes do not fit the %d slots given' % (len(container), len(rooms)))
+    _need(2 <= len(chunks) <= MAX_PARTS, 'a container goes in 2..%d parts, not %d' % (MAX_PARTS, len(chunks)))
+    f = list(HEADER.unpack_from(container))
+    whole = f[4]
+    out = []
+    for i, chunk in enumerate(chunks):
+        f[0], f[1], f[2], f[3], f[4] = PART_MAGIC, PART_VERSION, PART_HEADER, PART_HEADER + len(chunk), 0
+        tail = PART.pack(i, len(chunks), 0, len(container), whole, 0) + chunk
+        f[4] = zlib.crc32(HEADER.pack(*f) + tail)
+        out.append(HEADER.pack(*f) + tail)
+    return out
+
+
+def parse_part(data):
+    """-> {target, abi, block, id, name, index, count, size, whole_crc, data}; BadFile otherwise"""
+    _need(len(data) > PART_HEADER, 'part shorter than its header')
+    magic, version, header, total, crc, target, abi, block, flags, eid, name = HEADER.unpack_from(data)
+    index, count, zero, size, whole, zero2 = PART.unpack_from(data, HEADER.size)
+    _need(magic == PART_MAGIC and version == PART_VERSION, 'not a part of a VFX container')
+    _need(header >= PART_HEADER and header % 4 == 0 and header < total, 'invalid header size')
+    _need(total == len(data) and total % 4 == 0, 'size field %d, %d bytes' % (total, len(data)))
+    _need(zlib.crc32(data[:0x0C] + bytes(4) + data[0x10:]) == crc, 'CRC does not match')
+    _need(block < len(BLOCKS) and flags == 0 and not zero and not zero2, 'unknown block or flags')
+    _need(2 <= count and index < count and size % 4 == 0 and total - header <= size, 'part numbers do not hold')
+    return dict(target=target.rstrip(b'\0').decode('latin1'), abi=abi, block=BLOCKS[block], id=eid,
+                name=name.rstrip(b'\0').decode('latin1'), index=index, count=count, size=size, whole_crc=whole, data=bytes(data[header:]))
+
+
+def join_parts(parts):
+    """the parts of one container, in any order -> the container (what a firmware does at boot)"""
+    got = [parse_part(p) for p in parts]
+    first = got[0]
+    _need(all((g['id'], g['count'], g['size'], g['whole_crc']) == (first['id'], first['count'], first['size'], first['whole_crc'])
+              for g in got), 'parts of different containers')
+    got.sort(key=lambda g: g['index'])
+    _need([g['index'] for g in got] == list(range(first['count'])), 'a part is missing or repeated')
+    out = b''.join(g['data'] for g in got)
+    _need(len(out) == first['size'] and parse_container(out) and HEADER.unpack_from(out)[4] == first['whole_crc'], 'the whole does not hold')
+    return out
+
+
 # ---------------------------------------------------------------- manifest
 
 def _number(v):

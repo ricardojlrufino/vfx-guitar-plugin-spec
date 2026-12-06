@@ -26,7 +26,7 @@ names it.
 
 | Command | P | Arguments | Reply arguments |
 |---|---|---|---|
-| `0x1000` write | 0 | u16 slot, u16 0, [container](06-container.md) | u16 status, u16 slot; sent after the data is stored |
+| `0x1000` write | 0 | u16 slot, u16 0, [container or part](06-container.md) | u16 status, u16 slot; sent after the data is stored |
 | `0x1001` query | 3 | u8 block, u8 0, u16 index | an effect description |
 | `0x1002` restart (optional) | 0 | `VFXR` | u16 status; sent before restarting |
 | `0x1003` information | 3 | none | the pedal and its slots |
@@ -41,8 +41,12 @@ Lists are built at boot, so a new effect appears after a restart. Nothing happen
 
 ## Information (`0x1003`)
 
-`u16 protocol (1), u16 ABI, 16 bytes target, u16 number of slots, u16 0`, then per slot (40 bytes):
-`u16 slot, u16 flags (1 = empty), u32 largest container, u32 identifier, u8 block, 3 bytes 0, 24 bytes name`.
+`u16 protocol (1), u16 ABI, 16 bytes target, u16 number of slots, u16 parts`, then per slot (40 bytes):
+`u16 slot, u16 flags (1 = empty, 2 = holds a part), u32 largest container, u32 identifier, u8 block, u8 part, u8 parts, u8 0,
+24 bytes name`.
+
+- `parts` of the head: how many [parts](06-container.md#parts) a container may be cut into; 0 = the firmware takes none.
+- `part` (from 1) and `parts` of a slot: only with flag 2.
 
 ## Query (`0x1001`)
 

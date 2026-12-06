@@ -46,6 +46,7 @@ Verify in emulation and then on the device. No tool runs this list yet.
 - `0x1003` lists the slots truly; `0x1001` gives the same description as the effect file, for installed and factory effects.
 - `0x1000` answers with the right status: a good container, a wrong slot, one too large, wrong CRC, another target or ABI, a refused block, a record that does not match.
 - Corrupted containers and repeated identifiers are ignored at boot.
+- If it takes parts: an effect in parts is listed whatever the slots and the order of writing; with a part missing or corrupted it is not.
 - A preset saved with an effect comes back with it after a restart; without the effect, the block does what [missing effects](10-firmware.md) says.
 - The DSP cost limit, where there is one, is enforced.
 - Recovery is tested before the first write: a faulty effect may freeze the device, even at boot.

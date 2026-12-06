@@ -15,7 +15,7 @@ HEADER = 5 + 2 * LENGTH_BYTES      # F0 7F chk, TOTAL, OFF, SEQ, IDX
 PROTOCOL = 1
 STATUS = ('stored', 'no such slot', 'too large for the slot', 'unknown format or version', 'wrong CRC',
           'another target or ABI', 'block not accepted', 'write failed', 'the record does not match the header')
-SLOT = struct.Struct('<HHIIB3x24s')
+SLOT = struct.Struct('<HHIIBBBx24s')      # slot, flags (1 empty, 2 a part), room, id, block, part, parts, name
 PARAM_SWITCH, PARAM_TEMPO, PARAM_BUFFER, PARAM_TAIL = 0x02, 0x01, 0x04, 0x08
 NO_SYNC = 0xFF
 
@@ -89,7 +89,8 @@ def ack_frame(seq, n=LENGTH_BYTES):
 
 
 def write_request(slot, container):
-    vfxfile.parse_container(container)
+    """`container`: a whole one, or one part of one (vfxfile.split_container)"""
+    (vfxfile.parse_part if container[:4] == vfxfile.PART_MAGIC else vfxfile.parse_container)(container)
     return message(P_SET, CMD_WRITE, struct.pack('<HH', slot, 0) + container)
 
 
@@ -111,28 +112,31 @@ def info_request():
     return message(P_QUERY, CMD_INFO, b'')
 
 
-def info_reply(target, abi, slots):
-    """slots: [(number, empty, max container bytes, id, block, name)] -> args"""
-    out = struct.pack('<HH16sHH', PROTOCOL, abi, target.encode(), len(slots), 0)
-    for number, empty, room, eid, block, name in slots:
-        out += SLOT.pack(number, int(empty), room, eid, vfxfile.BLOCKS.index(block) if block else 0, name.encode())
+def info_reply(target, abi, slots, max_parts=0):
+    """slots: [(number, empty, max container bytes, id, block, name[, part (1..), parts])] -> args; max_parts: 0 takes no parts"""
+    out = struct.pack('<HH16sHH', PROTOCOL, abi, target.encode(), len(slots), max_parts)
+    for number, empty, room, eid, block, name, *part in slots:
+        i, n = part or (0, 0)
+        out += SLOT.pack(number, int(empty) | (2 if n else 0), room, eid, vfxfile.BLOCKS.index(block) if block else 0, i, n, name.encode())
     return out
 
 
 def parse_info(args):
     _need(len(args) >= 24, 'short reply')
-    protocol, abi, target, n, _ = struct.unpack_from('<HH16sHH', args)
+    protocol, abi, target, n, max_parts = struct.unpack_from('<HH16sHH', args)
     _need(protocol == PROTOCOL, 'protocol %d; this tool speaks %d' % (protocol, PROTOCOL))
     _need(len(args) >= 24 + n * SLOT.size, 'slot list truncated')
     slots = []
     for i in range(n):
-        number, flags, room, eid, block, name = SLOT.unpack_from(args, 24 + i * SLOT.size)
+        number, flags, room, eid, block, part, parts, name = SLOT.unpack_from(args, 24 + i * SLOT.size)
         empty = bool(flags & 1)
         _need(block < len(vfxfile.BLOCKS), 'unknown block')
         slots.append(dict(slot=number, empty=empty, max_bytes=room, id=None if empty else '0x%08X' % eid,
                           block=None if empty else vfxfile.BLOCKS[block],
                           name=None if empty else name.split(b'\0')[0].decode('latin1')))
-    return dict(protocol=protocol, abi=abi, target=target.split(b'\0')[0].decode('latin1'), slots=slots)
+        if flags & 2:                                   # a part of a larger effect (spec/06-container.md)
+            slots[-1].update(part=part, parts=parts)
+    return dict(protocol=protocol, abi=abi, target=target.split(b'\0')[0].decode('latin1'), slots=slots, max_parts=max_parts)
 
 
 def _str(text):
