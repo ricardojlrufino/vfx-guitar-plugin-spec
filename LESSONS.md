@@ -41,6 +41,14 @@ was observed: `device`, `emulator` or `analysis` (reading the binary or captures
 - **Cause:** the preset load overwrote the knob written before it, and the preset's value led to the same expected result.
 - **Rule:** check the state after all loads and use an expected value different from the default.
 
+### Rebuild the start-up RAM image before searching for pointers
+- **Source:** Valeton GP-50 V1.1.0, DSP firmware. **Evidence:** analysis.
+- **Symptom:** a search for every literal and `movw/movt` pair pointing at the module library and at the overlay RAM found no loader.
+- **Cause:** the library base was an immediate passed as an argument, and the per-block destination table lived in initialized data that the
+  image stores compressed (the compiler's scatter-load decompresses it at start-up), so its pointers never appear in the file.
+- **Rule:** reproduce the start-up scatter-load (copy, zero and decompress regions) and search the resulting RAM image too; follow the link
+  command handlers to their consumer instead of searching for addresses alone.
+
 ## Hardware, audio and memory
 
 ### Do not assume the architecture or the sample rate
@@ -79,6 +87,22 @@ was observed: `device`, `emulator` or `analysis` (reading the binary or captures
 - **Cause:** the app fitted the knob to the declared range before the code saw it.
 - **Rule:** the declared range must cover every value a preset may store.
 
+### A patch with no RAM of its own can keep its state inside an allocation the firmware reaches through a global
+- **Source:** Valeton GP-50 V1.1.0, DSP firmware. **Evidence:** emulator.
+- **Symptom:** the loader patch, appended to code that runs from flash, needed to remember the accepted slots for a later list query, and the
+  firmware had no free static RAM proven unused.
+- **Cause:** the firmware's RAM was laid out by its own linker; a word that looks unused may belong to a region zeroed or reused at start-up.
+- **Rule:** allocate from the firmware's own heap a larger copy of a structure it already reaches through one global (here the library
+  header), put the patch's state after the original fields with a marker, build everything, and switch the global last. Link the patch so
+  that any RAM variable is an error.
+
+### When there is no room to copy a slot, the CRC is checked where the effect is read from
+- **Source:** Valeton GP-50 V1.1.0, DSP firmware. **Evidence:** analysis.
+- **Symptom:** the loader could not check the CRC over a copy: the largest module is many times the processor's free heap.
+- **Cause:** the firmware copies a module from storage into its block's window each time the effect is selected, not at boot.
+- **Rule:** check the CRC over the stored bytes the firmware will copy from, record that choice, and accept that a later change to storage
+  is not caught until the next boot ([`spec/10`](spec/10-firmware.md) leaves the place to the firmware).
+
 ## Protocol, storage and flashing
 
 ### An unanswered query may be a missing handshake
@@ -102,6 +126,15 @@ was observed: `device`, `emulator` or `analysis` (reading the binary or captures
 - **Source:** GP-150 V1.1.1. **Evidence:** analysis.
 - **Cause:** no constant pointing to an area does not prove it is unused.
 - **Rule:** prove it with a canary on the device (write, restart, use, read) before storing anything there.
+
+### An erased run of flash may still be read through a computed address
+- **Source:** Valeton GP-50 V1.1.0. **Evidence:** analysis.
+- **Symptom:** a block of erased flash right after the effect library looked free; in fact a data table sat in the middle of it, and the
+  factory-preset reader reached into it.
+- **Cause:** the earlier check sampled the region coarsely; the preset reader computes `base + slot * size` for slot numbers past the
+  factory presets that exist, guarded only by a two-byte signature, and two other tables were reached through argument constants.
+- **Rule:** map erased runs at fine granularity, follow every reader that computes an address from an index (with its largest index), and
+  keep stored data from forming a valid signature at any position such a reader may land on.
 
 ### Record where every claim about the flasher came from
 - **Source:** GP-5. **Evidence:** capture analysis.
@@ -149,6 +182,16 @@ was observed: `device`, `emulator` or `analysis` (reading the binary or captures
   the freeze (nine writes). Treat code that writes the flash it runs from as unsafe.
 - **Rule:** list what the emulator replaces next to every proof. Treat the first write by new code as untested: have the owner at the device and
   a way to read back what happened.
+
+### Before calling a compressed image risky to rebuild, recompress the original
+- **Source:** Valeton GP-50 V1.1.0, firmware image. **Evidence:** analysis.
+- **Symptom:** the image payload is one compressed stream; the plan counted rebuilding it as a risk, since the loader might
+  want a stream with particular properties.
+- **Cause:** the vendor used a standard compressor at its default level: compressing the decompressed payload again with
+  the same library gave the original file byte for byte.
+- **Rule:** decompress the original, compress it again with the likely library and levels, and compare. A byte-identical
+  rebuild removes the format risk; keep it as a test of the image tool, and check every rebuilt image by decompressing it
+  with a second, independent decoder.
 
 ## Build
 
