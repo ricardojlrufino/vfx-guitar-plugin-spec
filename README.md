@@ -4,11 +4,11 @@
 
 <h1 align="center">VFX: Programmable Guitar Effects</h1>
 
-**Specification status: alpha.** The file formats, commands and behaviour may change without backward compatibility. Firmware support is
-**experimental**: this version has been implemented and tried on a device, but no firmware is published as fully conformant.
+**Specification status: alpha.** The file formats, commands and behaviour may change without backward compatibility. The firmware of the
+**Valeton GP-150 and GP-180** (V1.1.1) is fully compatible with this version.
 
 VFX lets an effect be written once, built for several guitar multi-effects pedals, distributed as one file and installed without reflashing. This
-repository is the contract: it names no pedal. What belongs to one pedal and firmware is a **target**, kept with the effect collections that
+repository is the contract: no pedal is part of it. What belongs to one pedal and firmware is a **target**, kept with the effect collections that
 support it.
 
 ## Chapters
