@@ -39,7 +39,7 @@ Python 3.10+ (standard library only) and Zig 0.14 on `PATH` (or in `$ZIG`).
 | `python tools/check.py examples/portable/echo.c` | checks an effect on this computer, with no pedal |
 | `python tools/build.py EFFECT_DIR --targets DIR -o dist` | builds an effect folder into a `.vfx` |
 | `python tools/vfx.py info FILE.vfx` | reads, extracts, merges and lists effect files |
-| `python tools/upload.py --port NAME --list` | lists, writes and restarts a pedal over USB-MIDI (needs `mido`, `python-rtmidi`) |
+| `python tools/upload.py --port NAME --list` | lists, writes and restarts a pedal over USB-MIDI (nothing to install on Windows; elsewhere `mido`, `python-rtmidi`) |
 | `python -m unittest discover tests` | the tests of this repository |
 
 Checking runs the effect's native code on your computer, and building also runs the target's packer: use only sources you trust.

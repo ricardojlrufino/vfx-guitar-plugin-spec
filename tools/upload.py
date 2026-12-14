@@ -7,7 +7,7 @@
     (an effect larger than the slot goes in parts into slot 3 and the ones after it, or into --slot 3,7,9)
     python tools/upload.py --port NAME --restart                   unsaved preset changes are lost
 
---open 0xNNNN: the session-opening command some firmwares require. --length-bytes 2: firmwares whose frames carry 14-bit lengths. Needs `pip install mido python-rtmidi`.
+--open 0xNNNN: the session-opening command some firmwares require. --length-bytes 2: firmwares whose frames carry 14-bit lengths. On Windows the MIDI is the system's own (winmidi.py), nothing to install; elsewhere: `pip install mido python-rtmidi`.
 """
 import argparse
 import os
@@ -39,6 +39,13 @@ class Midi:
 
     def poll(self):
         return [bytes([0xF0, *m.data, 0xF7]) for m in self.inp.iter_pending() if m.type == 'sysex']
+
+
+def open_port(hint):
+    if sys.platform == 'win32':
+        import winmidi
+        return winmidi.WinMidi(hint)
+    return Midi(hint)
 
 
 class Link:
@@ -176,12 +183,15 @@ def main(argv=None, port=None):
     a = ap.parse_args(argv)
     if sum((a.list, a.restart, a.file is not None)) != 1 or (a.file and a.slot is None):
         ap.error('give --list, --restart, or a file with --slot')
+    opened = None
     try:
         doc = None
         if a.file:
             with open(a.file, 'rb') as f:
                 doc = vfxfile.load(f.read(vfxfile.MAX_FILE + 1))
-        link = Link(port or Midi(a.port), length_bytes=a.length_bytes)
+        if port is None:
+            port = opened = open_port(a.port)
+        link = Link(port, length_bytes=a.length_bytes)
         if a.open is not None:
             for f in transport.packetize(transport.message(transport.P_QUERY, a.open, b''), 0x7F, a.length_bytes):
                 link.port.send(f)
@@ -201,6 +211,9 @@ def main(argv=None, port=None):
     except (BadFile, RuntimeError, OSError, ImportError) as e:
         print('error: %s' % e, file=sys.stderr)
         return 1
+    finally:
+        if hasattr(opened, 'close'):
+            opened.close()
     return 0
 
 
